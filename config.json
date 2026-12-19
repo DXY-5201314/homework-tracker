@@ -1,0 +1,11 @@
+{
+  "yuketang_base_url": "https://changjiang.yuketang.cn",
+  "zhihuishu_home_url": "https://onlineweb.zhihuishu.com/onlinestuh5",
+  "browser_channel": "msedge",
+  "login_timeout_seconds": 240,
+  "include_overdue": true,
+  "include_exams": true,
+  "include_video_tasks": false,
+  "server_host": "127.0.0.1",
+  "server_port": 8765
+}

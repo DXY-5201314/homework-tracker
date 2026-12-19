@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>未完成作业汇总看板 · 长江雨课堂 & 智慧树</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --yk: #0ea5e9;
+      --yk-bg: #e0f2fe;
+      --zhs: #10b981;
+      --zhs-bg: #d1fae5;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --soon: #ca8a04;
+      --soon-bg: #fef9c3;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .status-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .status-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .status-pills { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block;
+    }
+    .dot.ok { background: #10b981; }
+    .dot.err { background: #ef4444; }
+    .dot.run { background: #4f46e5; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .log-box {
+      margin-top: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.55;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 28px; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+    .stat-danger .stat-val { color: var(--danger); }
+    .stat-warn .stat-val { color: var(--warn); }
+    .stat-yk .stat-val { color: #0284c7; }
+    .stat-zhs .stat-val { color: #059669; }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    select, input[type="text"], input[type="number"] {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .hw-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid #cbd5e1;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .hw-card:hover { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+    .hw-card.urg-overdue { border-left-color: var(--danger); }
+    .hw-card.urg-urgent_24h { border-left-color: var(--warn); }
+    .hw-card.urg-soon_3d { border-left-color: var(--soon); }
+    .hw-card.urg-normal { border-left-color: #6366f1; }
+    .hw-card.is-done { opacity: 0.56; }
+    .hw-card.is-done .hw-title { text-decoration: line-through; }
+
+    .hw-check { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
+    .hw-main { flex: 1; min-width: 0; }
+    .hw-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 5px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-yk { background: var(--yk-bg); color: #0369a1; }
+    .badge-zhs { background: var(--zhs-bg); color: #047857; }
+    .badge-course { background: #f1f5f9; color: #334155; font-weight: 600; }
+    .badge-cat { background: #eef2ff; color: #4338ca; }
+    .badge-overdue { background: var(--danger-bg); color: var(--danger); }
+    .badge-urgent_24h { background: var(--warn-bg); color: var(--warn); }
+    .badge-soon_3d { background: var(--soon-bg); color: #854d0e; }
+    .badge-normal { background: var(--ok-bg); color: var(--ok); }
+    .badge-no_deadline { background: #f1f5f9; color: #64748b; }
+    .hw-title { font-size: 15px; font-weight: 700; word-break: break-word; }
+    .hw-sub { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 12px; }
+    .hw-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .hw-countdown { font-size: 12px; font-weight: 700; }
+    .hw-countdown.urg-overdue { color: var(--danger); }
+    .hw-countdown.urg-urgent_24h { color: var(--warn); }
+    .hw-countdown.urg-soon_3d { color: #a16207; }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-state h2 { margin: 0 0 8px; color: var(--text); font-size: 18px; }
+    .onboarding-steps {
+      max-width: 560px;
+      margin: 18px auto 0;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 13px;
+      color: #334155;
+    }
+    .onboarding-steps ol { margin: 8px 0 0; padding-left: 20px; }
+    .onboarding-steps li { margin: 6px 0; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+    }
+    .modal h3 { margin: 0 0 14px; font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .field input[type="text"], .field input[type="number"] { width: 100%; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 200;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+    }
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) {
+      .hw-card { flex-direction: column; align-items: flex-start; }
+      .hw-right { align-items: flex-start; flex-direction: row; width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>未完成作业汇总看板</h1>
+        <p>本地聚合「长江雨课堂」与「智慧树」待办作业 · 登录态仅保存在本机浏览器配置中</p>
+      </div>
+      <div class="actions">
+        <button id="btnLoginYk" onclick="startLogin('yuketang')">登录雨课堂</button>
+        <button id="btnLoginZhs" onclick="startLogin('zhihuishu')">登录智慧树</button>
+        <button id="btnSyncAll" class="btn-primary" onclick="startSync(['yuketang','zhihuishu'])">一键同步全部未写作业</button>
+        <button onclick="openSettings()">设置</button>
+        <button onclick="shutdownApp()" title="关闭本地后台服务并退出软件">退出软件</button>
+      </div>
+    </header>
+
+    <section class="status-bar">
+      <div class="status-head">
+        <div class="status-pills" id="statusPills"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-sm" onclick="startSync(['yuketang'])">仅同步雨课堂</button>
+          <button class="btn-sm" onclick="startSync(['zhihuishu'])">仅同步智慧树</button>
+          <button class="btn-sm" onclick="copyMarkdown()">复制汇总文本</button>
+          <a class="btn btn-sm" href="/api/export?format=markdown">导出 Markdown</a>
+          <a class="btn btn-sm" href="/api/export?format=csv">导出 CSV</a>
+          <button class="btn-sm" onclick="toggleLogs()">运行日志</button>
+        </div>
+      </div>
+      <div id="logBox" class="log-box hidden"></div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card"><div class="stat-label">未完成总数</div><div class="stat-val" id="stTotal">0</div></div>
+      <div class="stat-card stat-danger"><div class="stat-label">24小时内紧急</div><div class="stat-val" id="stUrgent">0</div></div>
+      <div class="stat-card stat-warn"><div class="stat-label">3天内截止</div><div class="stat-val" id="stSoon">0</div></div>
+      <div class="stat-card stat-yk"><div class="stat-label">长江雨课堂</div><div class="stat-val" id="stYk">0</div></div>
+      <div class="stat-card stat-zhs"><div class="stat-label">智慧树</div><div class="stat-val" id="stZhs">0</div></div>
+    </section>
+
+    <section class="toolbar">
+      <div class="filter-group">
+        <span class="chip active" data-plat="all" onclick="setPlatformFilter('all')">全部平台</span>
+        <span class="chip" data-plat="yuketang" onclick="setPlatformFilter('yuketang')">长江雨课堂</span>
+        <span class="chip" data-plat="zhihuishu" onclick="setPlatformFilter('zhihuishu')">智慧树</span>
+        <span style="width:1px;height:18px;background:#e2e8f0;margin:0 4px;"></span>
+        <span class="chip active" data-cat="all" onclick="setCatFilter('all')">全部类型</span>
+        <span class="chip" data-cat="作业" onclick="setCatFilter('作业')">作业</span>
+        <span class="chip" data-cat="测验" onclick="setCatFilter('测验')">测验</span>
+        <span class="chip" data-cat="考试" onclick="setCatFilter('考试')">考试</span>
+      </div>
+      <div class="filter-group">
+        <select id="courseFilter" onchange="renderList()"><option value="all">全部课程</option></select>
+        <input type="text" id="keyword" placeholder="搜索课程 / 作业名..." oninput="renderList()" />
+        <label class="toggle"><input type="checkbox" id="showOverdue" checked onchange="renderList()" /> 显示已逾期</label>
+        <label class="toggle"><input type="checkbox" id="showDone" onchange="renderList()" /> 显示本地已勾选</label>
+      </div>
+    </section>
+
+    <section id="listContainer"></section>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>工具设置</h3>
+      <div class="field">
+        <label>长江雨课堂域名</label>
+        <input type="text" id="cfgYkUrl" />
+      </div>
+      <div class="field">
+        <label>智慧树学生主页 URL</label>
+        <input type="text" id="cfgZhsUrl" />
+      </div>
+      <div class="field">
+        <label>浏览器通道（推荐 msedge）</label>
+        <input type="text" id="cfgBrowser" />
+      </div>
+      <div class="field">
+        <label>登录等待超时（秒）</label>
+        <input type="number" id="cfgTimeout" min="30" max="600" />
+      </div>
+      <div class="field" style="display:flex; gap:14px; flex-wrap:wrap;">
+        <label class="toggle"><input type="checkbox" id="cfgOverdue" /> 抓取已逾期</label>
+        <label class="toggle"><input type="checkbox" id="cfgExams" /> 抓取考试/测验</label>
+        <label class="toggle"><input type="checkbox" id="cfgVideo" /> 抓取视频任务（雨课堂）</label>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeSettings()">取消</button>
+        <button class="btn-primary" onclick="saveSettings()">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const URGENCY_LABELS = {
+      overdue: '已逾期',
+      urgent_24h: '24h内紧急',
+      soon_3d: '3天内',
+      normal: '正常',
+      no_deadline: '无截止'
+    };
+
+    let state = { items: [], meta: {}, config: {}, task: { status: 'idle', logs: [] }, stats: {} };
+    let filterPlat = 'all';
+    let filterCat = 'all';
+    let logsOpen = false;
+    let pollTimer = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    async function fetchState() {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      state = await r.json();
+      updateUI();
+      if (state.task && state.task.status === 'running') {
+        logsOpen = true;
+        document.getElementById('logBox').classList.remove('hidden');
+        if (!pollTimer) pollTimer = setInterval(fetchState, 1200);
+      } else if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function updateUI() {
+      const st = state.stats || {};
+      document.getElementById('stTotal').textContent = st.total ?? 0;
+      document.getElementById('stUrgent').textContent = st.urgent_24h ?? 0;
+      document.getElementById('stSoon').textContent = st.soon_3d ?? 0;
+      document.getElementById('stYk').textContent = st.yuketang ?? 0;
+      document.getElementById('stZhs').textContent = st.zhihuishu ?? 0;
+
+      const running = state.task && state.task.status === 'running';
+      ['btnLoginYk', 'btnLoginZhs', 'btnSyncAll'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = running;
+      });
+      document.getElementById('btnSyncAll').textContent = running ? '正在执行任务...' : '一键同步全部未写作业';
+
+      const pills = [];
+      if (running) {
+        pills.push(`<span class="meta-pill"><span class="dot run"></span>运行中：${esc(state.task.action)}</span>`);
+      }
+      for (const [key, label] of [['yuketang', '长江雨课堂'], ['zhihuishu', '智慧树']]) {
+        const m = (state.meta || {})[key];
+        if (!m) {
+          pills.push(`<span class="meta-pill"><span class="dot"></span>${label}：尚未同步</span>`);
+        } else {
+          const time = (m.synced_at || '').replace('T', ' ').slice(5, 16);
+          pills.push(`<span class="meta-pill" title="${esc(m.message || '')}"><span class="dot ${m.ok ? 'ok' : 'err'}"></span>${label}：${m.ok ? `${m.items_count} 项 (${time})` : '同步失败'}</span>`);
+        }
+      }
+      document.getElementById('statusPills').innerHTML = pills.join('');
+
+      const logBox = document.getElementById('logBox');
+      const logs = (state.task && state.task.logs) || [];
+      logBox.textContent = logs.length ? logs.join('\n') : '暂无运行日志。';
+      if (logsOpen) {
+        logBox.classList.remove('hidden');
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      // Rebuild course dropdown while preserving selection
+      const sel = document.getElementById('courseFilter');
+      const prev = sel.value;
+      const courses = Array.from(new Set((state.items || []).map(i => i.course_name))).sort();
+      sel.innerHTML = '<option value="all">全部课程</option>' + courses.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (courses.includes(prev)) sel.value = prev;
+
+      renderList();
+    }
+
+    function setPlatformFilter(p) {
+      filterPlat = p;
+      document.querySelectorAll('[data-plat]').forEach(el => el.classList.toggle('active', el.dataset.plat === p));
+      renderList();
+    }
+
+    function setCatFilter(c) {
+      filterCat = c;
+      document.querySelectorAll('[data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat === c));
+      renderList();
+    }
+
+    function renderList() {
+      const course = document.getElementById('courseFilter').value;
+      const kw = (document.getElementById('keyword').value || '').trim().toLowerCase();
+      const showOverdue = document.getElementById('showOverdue').checked;
+      const showDone = document.getElementById('showDone').checked;
+
+      const items = (state.items || []).filter(i => {
+        if (filterPlat !== 'all' && i.platform !== filterPlat) return false;
+        if (filterCat !== 'all' && i.category !== filterCat) return false;
+        if (course !== 'all' && i.course_name !== course) return false;
+        if (!showOverdue && i.urgency === 'overdue') return false;
+        if (!showDone && i.done_local) return false;
+        if (kw && !`${i.course_name} ${i.title} ${i.status} ${i.platform_label}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+
+      const box = document.getElementById('listContainer');
+      if (!items.length) {
+        const hasSynced = Object.keys(state.meta || {}).length > 0;
+        if (!hasSynced) {
+          box.innerHTML = `
+            <div class="empty-state">
+              <h2>欢迎使用未完成作业汇总看板</h2>
+              <p>只需两步即可把长江雨课堂和智慧树的未写作业汇总到一起：</p>
+              <div class="onboarding-steps">
+                <ol>
+                  <li>点击右上角 <b>「登录雨课堂」</b> 和 <b>「登录智慧树」</b>，在弹出的 Edge 窗口中扫码/滑块登录一次（登录状态会持久保存在本机）。</li>
+                  <li>点击 <b>「一键同步全部未写作业」</b>，自动按截止时间排序并生成汇总列表、Markdown 与 CSV。</li>
+                </ol>
+              </div>
+            </div>`;
+        } else {
+          box.innerHTML = `<div class="empty-state"><h2>没有符合筛选条件的作业</h2><p>可以调整筛选条件、勾选“显示本地已勾选”，或点击同步刷新最新数据。</p></div>`;
+        }
+        return;
+      }
+
+      box.innerHTML = `<div class="list">` + items.map(i => {
+        const platClass = i.platform === 'yuketang' ? 'badge-yk' : 'badge-zhs';
+        const urgClass = `badge-${i.urgency}`;
+        const cardClass = `hw-card urg-${i.urgency} ${i.done_local ? 'is-done' : ''}`;
+        const linkBtn = i.url ? `<a class="btn btn-sm" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">去完成 ↗</a>` : '';
+        return `
+          <article class="${cardClass}">
+            <input type="checkbox" class="hw-check" ${i.done_local ? 'checked' : ''} onchange="toggleDone('${esc(i.id)}', this.checked)" title="本地标记已完成" />
+            <div class="hw-main">
+              <div class="hw-badges">
+                <span class="badge ${platClass}">${esc(i.platform_label)}</span>
+                <span class="badge badge-course">${esc(i.course_name)}</span>
+                <span class="badge badge-cat">${esc(i.category)}</span>
+                <span class="badge ${urgClass}">${URGENCY_LABELS[i.urgency] || ''}</span>
+              </div>
+              <div class="hw-title">${esc(i.title)}</div>
+              <div class="hw-sub">
+                <span>截止时间：${esc(i.deadline_text)}</span>
+                <span>平台状态：${esc(i.status)}</span>
+              </div>
+            </div>
+            <div class="hw-right">
+              <span class="hw-countdown urg-${i.urgency}">${esc(i.countdown)}</span>
+              ${linkBtn}
+            </div>
+          </article>`;
+      }).join('') + `</div>`;
+    }
+
+    async function toggleDone(id, done) {
+      await fetch('/api/done', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, done })
+      });
+      await fetchState();
+      showToast(done ? '已标记为本地完成' : '已取消完成标记');
+    }
+
+    async function startLogin(platform) {
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform })
+      });
+      const data = await r.json();
+      if (!r.ok) { showToast(data.error || '启动失败'); return; }
+      logsOpen = true;
+      showToast('已启动 Edge 登录窗口，请在窗口中完成登录');
+      await fetchState();
+    }
+
+    async function startSync(platforms) {
+      const r = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platforms })
+      });
+      const data = await r.json();
+      if (!r.ok) { showToast(data.error || '启动同步失败'); return; }
+      logsOpen = true;
+      showToast('开始同步作业，请留意弹出的 Edge 窗口');
+      await fetchState();
+    }
+
+    async function copyMarkdown() {
+      const r = await fetch('/api/export?format=markdown');
+      const text = await r.text();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已复制 Markdown 汇总到剪贴板');
+      } catch {
+        showToast('复制失败，请使用「导出 Markdown」下载');
+      }
+    }
+
+    function toggleLogs() {
+      logsOpen = !logsOpen;
+      document.getElementById('logBox').classList.toggle('hidden', !logsOpen);
+    }
+
+    function openSettings() {
+      const c = state.config || {};
+      document.getElementById('cfgYkUrl').value = c.yuketang_base_url || '';
+      document.getElementById('cfgZhsUrl').value = c.zhihuishu_home_url || '';
+      document.getElementById('cfgBrowser').value = c.browser_channel || 'msedge';
+      document.getElementById('cfgTimeout').value = c.login_timeout_seconds || 240;
+      document.getElementById('cfgOverdue').checked = !!c.include_overdue;
+      document.getElementById('cfgExams').checked = !!c.include_exams;
+      document.getElementById('cfgVideo').checked = !!c.include_video_tasks;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    async function saveSettings() {
+      const payload = {
+        yuketang_base_url: document.getElementById('cfgYkUrl').value,
+        zhihuishu_home_url: document.getElementById('cfgZhsUrl').value,
+        browser_channel: document.getElementById('cfgBrowser').value,
+        login_timeout_seconds: Number(document.getElementById('cfgTimeout').value) || 240,
+        include_overdue: document.getElementById('cfgOverdue').checked,
+        include_exams: document.getElementById('cfgExams').checked,
+        include_video_tasks: document.getElementById('cfgVideo').checked
+      };
+      const r = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (r.ok) {
+        closeSettings();
+        showToast('设置已保存');
+        await fetchState();
+      } else {
+        showToast('保存设置失败');
+      }
+    }
+
+    async function shutdownApp() {
+      if (!confirm('确定要退出「作业汇总看板」并关闭后台服务吗？')) return;
+      try {
+        await fetch('/api/shutdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      } catch {}
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:\'Microsoft YaHei UI\',sans-serif;background:#f4f6fb;color:#0f172a;"><div style="background:#fff;padding:32px 40px;border-radius:16px;box-shadow:0 4px 20px rgba(15,23,42,.08);text-align:center;"><h2 style="margin:0 0 8px;">后台服务已退出</h2><p style="margin:0;color:#64748b;font-size:14px;">现在可以安全关闭此窗口。</p></div></div>';
+      setTimeout(() => { try { window.close(); } catch {} }, 300);
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>
